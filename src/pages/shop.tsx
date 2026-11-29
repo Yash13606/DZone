@@ -26,17 +26,21 @@ const SORTS = [
 const INTRO: Record<string, string> = {
   '': 'Every piece currently listed at the Royal Arcade store, with prices in rupees.',
   Watches: 'Diamond-set, premium steel and leather, and ladies watches.',
+  Accessories: 'Jewellery, leather belts and perfumes to wear with your watch.',
   Jewellery: 'Ceramic bracelets, steel kada and Italian chains.',
   Belts: 'Auto lock and press lock leather belts.',
   Perfumes: 'Everyday and evening fragrances.',
 };
 const PAGE = 12;
 
+/** "Accessories" is every non-watch category; other values match the category exactly. */
+const inCategory = (p: Product, cat: string) => !cat || (cat === 'Accessories' ? p.category !== 'Watches' : p.category === cat);
+
 /** Does a product pass the filters? `skip` ignores one facet, which gives faceted counts. */
 function matches(p: Product, f: Filters, skip?: Key) {
   const t = f.q.trim().toLowerCase();
   const [min, max] = f.price ? f.price.split('-').map((n) => (n ? Number(n) : undefined)) : [];
-  return (skip === 'category' || !f.category || p.category === f.category)
+  return (skip === 'category' || inCategory(p, f.category))
     && (skip === 'style' || !f.style || p.subcategory === f.style)
     && (skip === 'brand' || !f.brand || p.brand === f.brand)
     && (skip === 'price' || ((min === undefined || p.price >= min) && (max === undefined || p.price < max)))
@@ -165,7 +169,7 @@ function Segmented({ value, onChange }: { value: string; onChange: (v: string) =
   useLayoutEffect(() => {
     const measure = () => {
       const el = wrap.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (el) setInd({ x: el.offsetLeft, w: el.offsetWidth });
+      setInd(el ? { x: el.offsetLeft, w: el.offsetWidth } : { x: 0, w: 0 }); // e.g. "Accessories" has no pill
     };
     measure();
     window.addEventListener('resize', measure);
@@ -174,7 +178,7 @@ function Segmented({ value, onChange }: { value: string; onChange: (v: string) =
 
   return (
     <div ref={wrap} role="group" aria-label="Category" className="no-scrollbar relative flex max-w-full overflow-x-auto rounded-full bg-panel p-1">
-      <span aria-hidden className="absolute top-1 bottom-1 left-0 rounded-full bg-primary transition-[transform,width] duration-500 ease-[var(--ease-out-expo)] motion-reduce:transition-none" style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} />
+      <span aria-hidden className="absolute top-1 bottom-1 left-0 rounded-full bg-primary transition-[transform,width,opacity] data-[off=true]:opacity-0 duration-500 ease-[var(--ease-out-expo)] motion-reduce:transition-none" data-off={ind.w === 0} style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} />
       {['', ...CATEGORIES].map((c) => (
         <button key={c || 'all'} type="button" aria-pressed={value === c} onClick={() => onChange(c)}
           className={cn('relative z-10 h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors duration-300', value === c ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>
@@ -214,7 +218,7 @@ function OptionRow({ label, count, on, onClick }: { label: string; count: number
 
 function FilterPanel({ f, set, activeCount, clear, bare }: { f: Filters; set: (p: Partial<Filters>) => void; activeCount: number; clear: () => void; bare?: boolean }) {
   const [allBrands, setAllBrands] = useState(false);
-  const styles = [...new Set(products.filter((p) => !f.category || p.category === f.category).map((p) => p.subcategory))];
+  const styles = [...new Set(products.filter((p) => inCategory(p, f.category)).map((p) => p.subcategory))];
   const brandNames = [...new Set(products.filter((p) => p.brand).map((p) => p.brand!))]
     .map((b) => ({ b, n: countWhere(f, 'brand', (p) => p.brand === b) }))
     .sort((a, z) => z.n - a.n || a.b.localeCompare(z.b));
@@ -367,7 +371,7 @@ export default function Shop() {
 
   // Deck shows up to 5 distinct pieces from the current results (falls back to the category).
   const deck = useMemo(() => {
-    const src = results.length ? results : products.filter((p) => !f.category || p.category === f.category);
+    const src = results.length ? results : products.filter((p) => inCategory(p, f.category));
     return src.filter((p, i, all) => all.findIndex((x) => x.name === p.name && x.price === p.price) === i).slice(0, 5);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey]);

@@ -11,7 +11,7 @@ import { pill } from './kit';
 type Icon = ComponentType<{ className?: string; strokeWidth?: number }>;
 type Item = { label: string; sub: string; to: string; icon?: Icon; mono?: string; image: string; blurb: string; external?: boolean };
 type Card = { title: string; label: string; to: string; image: string; external?: boolean };
-type Group = { key: string; label: string; heading: string; items: Item[]; all?: { label: string; to: string }; cards?: Card[] };
+type Group = { key: string; label: string; to: string; heading: string; items: Item[]; all?: { label: string; to: string }; cards?: Card[] };
 
 function rangeBlurb(list: typeof products, tail: string) {
   const prices = list.map((p) => p.price);
@@ -31,7 +31,7 @@ const latest = newest.find((p) => p.category === 'Watches')!;
 
 const GROUPS: Group[] = [
   {
-    key: 'watches', label: 'Watches', heading: 'Watch collections',
+    key: 'watches', label: 'Watches', to: '/shop?category=Watches', heading: 'Watch collections',
     items: [
       style('Diamond Watches', 'Stone-set dials and bezels', Gem),
       style('Premium Watches', 'Steel, silicone and leather', Watch),
@@ -40,16 +40,16 @@ const GROUPS: Group[] = [
     all: { label: 'Shop all watches', to: '/shop?category=Watches' },
   },
   {
-    key: 'accessories', label: 'Accessories', heading: 'Beyond the watch',
+    key: 'accessories', label: 'Accessories', to: '/shop?category=Accessories', heading: 'Beyond the watch',
     items: [
       category('Jewellery', 'Chains, kada and bracelets', Crown, '/brand/heroImage4-crop.webp'),
       category('Belts', 'Auto lock and press lock leather', RectangleHorizontal, '/brand/heroImage3-crop.webp'),
       category('Perfumes', 'Everyday and evening fragrances', SprayCan, '/brand/heroImage2-crop.webp'),
     ],
-    all: { label: 'Shop everything', to: '/shop' },
+    all: { label: 'Shop all accessories', to: '/shop?category=Accessories' },
   },
   {
-    key: 'brands', label: 'Brands', heading: 'Most asked-for brands',
+    key: 'brands', label: 'Brands', to: '/shop?category=Watches', heading: 'Most asked-for brands',
     items: brands.slice(0, 5).map((b) => {
       const list = products.filter((p) => p.brand === b.name);
       return {
@@ -61,7 +61,7 @@ const GROUPS: Group[] = [
     all: { label: 'Shop all brands', to: '/shop?category=Watches' },
   },
   {
-    key: 'store', label: 'Store', heading: 'DZONE Collection',
+    key: 'store', label: 'Store', to: '/about', heading: 'DZONE Collection',
     items: [
       { label: 'About DZONE', sub: 'Since 2016 in Royal Arcade', icon: Store, to: '/about', image: '', blurb: '' },
       { label: 'Visit the store', sub: STORE.hours, icon: MapPin, to: '/contact', image: '', blurb: '' },
@@ -181,6 +181,12 @@ export function Header({ onSearch }: { onSearch: () => void }) {
   const closeTimer = useRef<number | undefined>(undefined);
   const barRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const cat = new URLSearchParams(location.search).get('category');
+  const here = location.pathname === '/about' || location.pathname === '/contact' ? 'store'
+    : location.pathname !== '/shop' ? null
+    : cat === 'Watches' ? 'watches'
+    : cat && cat !== 'Watches' ? 'accessories'
+    : 'shop';
 
   useEffect(() => { setOpen(null); setMenu(false); }, [location.pathname, location.search]);
   useEffect(() => {
@@ -189,7 +195,7 @@ export function Header({ onSearch }: { onSearch: () => void }) {
       if (e.key !== 'Escape') return;
       const key = open;
       setOpen(null);
-      barRef.current?.querySelector<HTMLButtonElement>(`[data-menu="${key}"]`)?.focus();
+      barRef.current?.querySelector<HTMLElement>(`[data-menu="${key}"]`)?.focus();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -225,20 +231,27 @@ export function Header({ onSearch }: { onSearch: () => void }) {
 
           <Logo className="lg:hidden" />
           <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-            <Link to="/shop" onMouseEnter={() => setOpen(null)} className="rounded-full px-4 py-2 text-[15px] text-muted-foreground transition-colors hover:text-foreground">Shop</Link>
+            <Link to="/shop" onMouseEnter={() => setOpen(null)} onFocus={() => setOpen(null)} aria-current={here === 'shop' ? 'page' : undefined}
+              className={cn('rounded-full px-4 py-2 text-[15px] transition-colors', here === 'shop' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+              Shop
+            </Link>
             {GROUPS.map((g) => (
-              <button
+              // Hover or keyboard focus opens the menu; a click goes straight to the section.
+              <Link
                 key={g.key}
-                type="button"
+                to={g.to}
                 data-menu={g.key}
                 aria-expanded={open === g.key}
                 aria-controls="mega-panel"
+                aria-current={here === g.key ? 'page' : undefined}
                 onMouseEnter={() => show(g.key)}
-                onClick={() => (open === g.key ? setOpen(null) : show(g.key))}
-                className={cn('rounded-full px-4 py-2 text-[15px] transition-colors', open === g.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
+                onFocus={() => show(g.key)}
+                onClick={() => setOpen(null)}
+                className={cn('relative rounded-full px-4 py-2 text-[15px] transition-colors', open === g.key || here === g.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
               >
                 {g.label}
-              </button>
+                {here === g.key && <span aria-hidden className="absolute inset-x-4 -bottom-0.5 h-[2px] rounded-full bg-accent" />}
+              </Link>
             ))}
           </nav>
 
@@ -291,6 +304,12 @@ export function Header({ onSearch }: { onSearch: () => void }) {
                   <Plus className="size-4 transition-transform duration-300 group-open:rotate-45" />
                 </summary>
                 <ul className="flex flex-col gap-1 pb-4">
+                  <li>
+                    <Link to={g.to} onClick={() => setMenu(false)} className="flex items-center justify-between rounded-[16px] p-2 text-sm font-medium hover:bg-panel">
+                      {g.key === 'store' ? 'About DZONE' : g.key === 'brands' ? 'All watches' : `All ${g.label.toLowerCase()}`}
+                      <ArrowRight className="size-4" />
+                    </Link>
+                  </li>
                   {g.items.map((it) => (
                     <li key={it.label}>
                       <SmartLink to={it.to} external={it.external} onClick={() => setMenu(false)} className="flex items-center gap-3 rounded-[16px] p-2 hover:bg-panel">
