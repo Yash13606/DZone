@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dzone",
+  "account_id": "361246d2529c9324af1bacc33d2adfb8",
   "compatibility_date": "2026-11-01",
   // Static single-page app served from Cloudflare's edge. Unknown paths fall back to index.html
   // so client-side routes like /shop and /product/:id work on direct load and refresh.
