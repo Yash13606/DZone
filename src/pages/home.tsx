@@ -386,43 +386,117 @@ function Reviews() {
   );
 }
 
-/* ---------------- Beyond the watch: bento of the other categories ---------------- */
+/* ---------------- Beyond the watch: category showcase ---------------- */
 const ACCESSORIES = [
-  { cat: 'Perfumes', img: '/brand/heroImage2-crop.webp', alt: 'Perfume bottle on black leather', copy: 'Long-lasting fragrances' },
+  { cat: 'Perfumes', img: '/brand/heroImage2-crop.webp', alt: 'Perfume bottle on black leather', copy: 'Everyday and evening fragrances' },
   { cat: 'Belts', img: '/brand/heroImage3-crop.webp', alt: 'Dark leather belt with brass buckle', copy: 'Auto lock and press lock leather' },
   { cat: 'Jewellery', img: '/brand/heroImage4-crop.webp', alt: 'Gold bracelet, kada and chain', copy: 'Chains, kada and bracelets' },
-];
+].map((a) => {
+  const list = products.filter((p) => p.category === a.cat);
+  const distinct = list.filter((p, i, all) => all.findIndex((x) => x.name === p.name && x.price === p.price) === i);
+  return { ...a, count: list.length, from: Math.min(...list.map((p) => p.price)), picks: distinct.slice(0, 4) };
+});
 
 function Accessories() {
+  const [active, setActive] = useState(0); // expanded row (click / keyboard)
+  const [hover, setHover] = useState<number | null>(null); // previewed row (pointer only, never changes layout)
+  const shown = hover ?? active;
+  const a = ACCESSORIES[shown];
+
   return (
     <section className="pb-24 md:pb-32" aria-labelledby="acc-title">
       <Container>
-        <h2 id="acc-title" data-reveal className="display max-w-xl text-[clamp(1.6rem,3.4vw,2.8rem)]">Beyond the watch</h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-12 md:grid-rows-2">
-          {ACCESSORIES.map((a, i) => {
-            const count = products.filter((p) => p.category === a.cat).length;
-            return (
-              <Link
-                key={a.cat}
-                to={`/shop?category=${a.cat}`}
-                data-reveal
-                className={cn(
-                  'group relative overflow-hidden rounded-[28px] bg-primary',
-                  i === 0 ? 'aspect-[4/5] md:col-span-5 md:row-span-2 md:aspect-auto' : 'aspect-[16/10] md:col-span-7 md:aspect-auto md:min-h-[280px]',
-                )}
-              >
-                <img src={a.img} alt={a.alt} loading="lazy" className="absolute inset-0 size-full object-cover opacity-90 transition-transform duration-[1200ms] ease-[var(--ease-out-expo)] group-hover:scale-[1.04]" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[oklch(14%_0.006_250/0.85)] via-transparent to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 text-primary-foreground md:p-8">
-                  <div>
-                    <h3 className="display text-xl md:text-2xl">{a.cat}</h3>
-                    <p className="mt-1 text-sm text-primary-foreground/75">{a.copy}, {count} pieces</p>
-                  </div>
-                  <span className={cn(pill.icon, 'border-transparent bg-card text-foreground group-hover:bg-accent')} aria-hidden><ArrowUpRight className="size-4" /></span>
+        <div data-reveal className="max-w-2xl">
+          <h2 id="acc-title" className="display text-[clamp(1.6rem,3.4vw,2.8rem)]">Beyond the watch</h2>
+          <p className="mt-4 text-muted-foreground">Fragrance, leather and gold, picked to sit alongside the watch on your wrist.</p>
+        </div>
+
+        <div data-reveal className="mt-12 grid gap-8 lg:grid-cols-12 lg:gap-12">
+          {/* Image frame: campaign art shown near its native size so it stays sharp; wipes between categories. */}
+          <div className="lg:order-2 lg:col-span-5 lg:col-start-8">
+            <Link to={`/shop?category=${a.cat}`} className="group relative mx-auto block aspect-[4/5] w-full max-w-[460px] overflow-hidden rounded-[28px] bg-primary lg:sticky lg:top-28" aria-label={`Shop ${a.cat}`}>
+              {ACCESSORIES.map((x, i) => (
+                <img
+                  key={x.cat}
+                  src={x.img}
+                  alt={i === shown ? x.alt : ''}
+                  aria-hidden={i !== shown}
+                  loading="lazy"
+                  className={cn(
+                    'absolute inset-0 size-full object-cover transition-[clip-path,transform,opacity] duration-[1100ms] ease-[var(--ease-out-expo)] motion-reduce:transition-none',
+                    i === shown ? 'z-10 scale-100 opacity-100 [clip-path:inset(0_0_0_0)]' : 'z-0 scale-110 opacity-60 [clip-path:inset(100%_0_0_0)]',
+                  )}
+                />
+              ))}
+              <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[oklch(14%_0.006_250/0.75)] via-transparent to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 z-30 flex items-end justify-between gap-4 p-6">
+                <div key={a.cat} className="animate-in fade-in-0 slide-in-from-bottom-2 duration-700 motion-reduce:animate-none">
+                  <p className="text-xs text-primary-foreground/70">{a.count} pieces</p>
+                  <p className="display mt-1 text-xl text-primary-foreground">{a.cat}</p>
                 </div>
-              </Link>
-            );
-          })}
+                <span className={cn(pill.icon, 'border-transparent bg-card text-foreground transition-colors group-hover:bg-accent')} aria-hidden><ArrowUpRight className="size-4" /></span>
+              </div>
+            </Link>
+          </div>
+
+          {/* Category rows */}
+          <ul className="lg:order-1 lg:col-span-7" role="list" onMouseLeave={() => setHover(null)}>
+            {ACCESSORIES.map((x, i) => {
+              const open = i === active;
+              const lit = open || i === hover;
+              return (
+                <li key={x.cat} className="border-b border-border first:border-t">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`acc-${x.cat}`}
+                    onClick={() => setActive(i)}
+                    onFocus={() => setActive(i)}
+                    onMouseEnter={() => setHover(i)}
+                    className="group flex w-full items-center justify-between gap-6 py-7 text-left"
+                  >
+                    <span className="min-w-0">
+                      <span className={cn('display block text-[clamp(1.6rem,3.6vw,3rem)] leading-none transition-[color,transform] duration-500 ease-[var(--ease-out-expo)]', lit ? 'text-foreground' : 'text-foreground/25', !open && 'group-hover:translate-x-2')}>
+                        {x.cat}
+                      </span>
+                      <span className={cn('mt-3 block text-sm transition-colors duration-500', open ? 'text-muted-foreground' : 'text-muted-foreground/60')}>
+                        {x.copy}, from {inr(x.from)}
+                      </span>
+                    </span>
+                    <span className={cn(pill.icon, 'transition-[transform,background-color,color,border-color] duration-500', open ? 'rotate-45 border-foreground bg-primary text-primary-foreground' : '')} aria-hidden>
+                      <Plus className="size-4" />
+                    </span>
+                  </button>
+
+                  <div id={`acc-${x.cat}`} className={cn('grid transition-[grid-template-rows] duration-700 ease-[var(--ease-out-expo)] motion-reduce:transition-none', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+                    <div className="overflow-hidden">
+                      <div className="pb-8">
+                        <ul className="grid grid-cols-4 gap-2 sm:gap-3">
+                          {x.picks.map((p, k) => (
+                            <li key={p.id} className="min-w-0">
+                              <Link
+                                to={productUrl(p)}
+                                tabIndex={open ? 0 : -1}
+                                style={{ transitionDelay: open ? `${120 + k * 60}ms` : '0ms' }}
+                                className={cn('group/p block transition-[opacity,transform] duration-700 ease-[var(--ease-out-expo)] motion-reduce:transition-none', open ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0')}
+                              >
+                                <ProductImage src={p.images[0]} alt={p.name} className="aspect-[4/5] rounded-[14px]" />
+                                <span className="mt-2 block truncate text-xs font-medium sm:text-sm">{p.name}</span>
+                                <span className="block text-xs text-muted-foreground tabular-nums">{inr(p.price)}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                        <Link to={`/shop?category=${x.cat}`} tabIndex={open ? 0 : -1} className={cn(pill.solid, 'mt-6')}>
+                          Shop {x.cat.toLowerCase()} <ArrowRight className="size-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </Container>
     </section>
