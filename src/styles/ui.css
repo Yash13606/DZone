@@ -1,0 +1,134 @@
+/* DZONE storefront design system. Light studio canvas, monochrome ink, DZONE shield yellow as the single accent.
+   Radius rule: panels 28px, cards 20px, inputs 14px, every interactive control is a full pill. */
+@import 'tailwindcss' source('../');
+@import 'tw-animate-css';
+@import 'lenis/dist/lenis.css';
+
+:root {
+  --background: oklch(96.8% 0.002 250);
+  --foreground: oklch(19% 0.006 250);
+  --panel: oklch(93.6% 0.003 250);
+  --card: oklch(99.2% 0.001 250);
+  --card-foreground: var(--foreground);
+  --popover: oklch(99.2% 0.001 250);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(19% 0.006 250);
+  --primary-foreground: oklch(98.5% 0.001 250);
+  --secondary: oklch(93.6% 0.003 250);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(93.6% 0.003 250);
+  --muted-foreground: oklch(46% 0.008 250);
+  --accent: oklch(90.5% 0.19 104);
+  --accent-foreground: oklch(19% 0.006 250);
+  --destructive: oklch(52% 0.19 27);
+  --border: oklch(88.5% 0.004 250);
+  --input: oklch(80% 0.005 250);
+  --ring: oklch(19% 0.006 250);
+  --radius: 0.875rem;
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Michroma', 'Geist', ui-sans-serif, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 6px);
+  --radius-xl: calc(var(--radius) + 14px);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--accent); color: var(--accent-foreground); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  img { user-select: none; }
+}
+
+@layer utilities {
+  .display { font-family: var(--font-display); letter-spacing: -0.01em; line-height: 1.12; text-transform: uppercase; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .press { transition: transform 160ms var(--ease-out-expo), background-color 200ms, color 200ms, border-color 200ms; }
+  .press:active { transform: scale(0.97); }
+}
+
+/* Watch-bezel ring: 60 minute ticks + 12 hour ticks, drawn with conic gradients masked to a ring. */
+.bezel, .bezel-major { position: absolute; inset: 0; border-radius: 9999px; }
+.bezel {
+  background: repeating-conic-gradient(from -0.2deg, var(--foreground) 0 0.4deg, transparent 0.4deg 6deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 10px));
+  opacity: 0.22;
+}
+.bezel-major {
+  background: repeating-conic-gradient(from -0.6deg, var(--foreground) 0 1.2deg, transparent 1.2deg 30deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 22px));
+  opacity: 0.35;
+}
+/* Ticks like a seconds hand: one step per second, one turn per minute. */
+.bezel-tick { animation: bezel-tick 60s steps(60) infinite; }
+@keyframes bezel-tick { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bezel-tick { animation: none; } }
+
+/* Footer wordmark: images clipped to the letters; four tall images side by side. */
+.wordmark {
+  background-color: var(--foreground);
+  background-repeat: no-repeat;
+  background-size: 25.2% auto;
+  background-position-x: 0%, 33.333%, 66.666%, 100%;
+  background-position-y: 40%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+/* Native scroll-driven motion: letters rise in, then the photos drift as the footer scrolls into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The timeline is the visible wrapper (the clipped text itself can never fully enter at the page bottom). */
+    .wordmark-wrap { view-timeline: --wordmark block; }
+    .wordmark {
+      animation: wordmark-rise linear both, wordmark-pan linear both;
+      animation-timeline: --wordmark, --wordmark;
+      animation-range: entry 0% entry 85%, entry 0% entry 100%;
+    }
+  }
+}
+@keyframes wordmark-rise { from { transform: translateY(35%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wordmark-pan { from { background-position-y: 0%; } to { background-position-y: 100%; } }
+
+/* Elements marked [data-reveal] start hidden only when JS + motion are allowed (class set in main.tsx). */
+.motion-ok [data-reveal] { opacity: 0; transform: translateY(28px); }
+@media (prefers-reduced-motion: reduce) {
+  .motion-ok [data-reveal] { opacity: 1; transform: none; }
+}
+
+/* Hero "just added" progress segment: 4.5s per piece. */
+.hero-progress { transform: scaleX(0); animation: hero-progress 4.5s linear forwards; }
+@keyframes hero-progress { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .hero-progress { animation: none; transform: scaleX(1); } }
