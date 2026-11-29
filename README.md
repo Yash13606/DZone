@@ -1,6 +1,6 @@
 # DZONE Collection
 
-**Live:** https://dzone.rakta-bandhan-edge.workers.dev
+**Live:** https://dzone.dzonecollection.workers.dev
 
 Storefront for **DZONE Collection**, a watch and accessories retailer at Royal Arcade, Surat (since 2016). Customers browse the full catalogue, build a bag and place an order request that is confirmed with the store on WhatsApp.
 
